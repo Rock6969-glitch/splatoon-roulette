@@ -1,0 +1,191 @@
+body {
+  background-color: #1a1a24;
+  color: #ffffff;
+  font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.container {
+  text-align: center;
+  background-color: #262636;
+  padding: 32px;
+  border-radius: 20px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  width: 100%;
+  max-width: 560px;
+  border: 3px solid #eaff00;
+}
+
+h1 {
+  color: #eaff00;
+  margin: 0 0 20px 0;
+  letter-spacing: 2px;
+}
+
+/* モード切替タブ */
+.mode-switch {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.mode-btn {
+  background-color: #14141c;
+  color: #a0a0c0;
+  border: 2px solid #3a3a52;
+  padding: 8px 20px;
+  font-size: 14px;
+  font-weight: bold;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.mode-btn.active {
+  background-color: #eaff00;
+  color: #14141c;
+  border-color: #eaff00;
+}
+
+/* フィルター */
+.filter-box {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  font-size: 15px;
+}
+
+select {
+  padding: 6px 12px;
+  font-size: 15px;
+  border-radius: 8px;
+  border: none;
+  background-color: #3a3a52;
+  color: #fff;
+}
+
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* 1人用表示エリア */
+.roulette-box {
+  background-color: #14141c;
+  padding: 30px 15px;
+  border-radius: 12px;
+  margin: 20px 0 25px;
+  border: 2px dashed #603bff;
+}
+
+.sub-text {
+  margin: 0 0 6px 0;
+  font-size: 13px;
+  color: #a0a0c0;
+}
+
+.main-text {
+  font-size: 24px;
+  font-weight: bold;
+  min-height: 36px;
+  color: #ffffff;
+}
+
+/* 4人チーム用グリッド */
+.team-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 20px 0 25px;
+}
+
+.player-card {
+  background-color: #14141c;
+  padding: 16px 12px;
+  border-radius: 12px;
+  border: 2px dashed #603bff;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 82px;
+}
+
+.player-badge {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  background-color: #603bff;
+  color: #fff;
+  font-size: 12px;
+  font-weight: bold;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.card-weapon {
+  font-size: 16px;
+  font-weight: bold;
+  color: #ffffff;
+  word-break: keep-all;
+}
+
+/* 決定時の強調 */
+.decided {
+  color: #eaff00;
+  transform: scale(1.05);
+  transition: transform 0.2s ease;
+}
+
+.player-card.card-decided {
+  border-style: solid;
+  border-color: #eaff00;
+}
+
+/* スタートボタン */
+#spin-btn {
+  background-color: #603bff;
+  color: #ffffff;
+  border: none;
+  padding: 15px 44px;
+  font-size: 20px;
+  font-weight: bold;
+  border-radius: 50px;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.1s;
+}
+
+#spin-btn:hover {
+  background-color: #7757ff;
+}
+
+#spin-btn:active {
+  transform: scale(0.95);
+}
+
+#spin-btn:disabled {
+  background-color: #555;
+  cursor: not-allowed;
+}
+
+@media (max-width: 480px) {
+  .team-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>スプラトゥーン ブキルーレット</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>ブキルーレット</h1>
+
+    <!-- モード切替タブ -->
+    <div class="mode-switch">
+      <button type="button" class="mode-btn active" data-mode="single">1人用</button>
+      <button type="button" class="mode-btn" data-mode="team">4人チーム一括</button>
+    </div>
+
+    <!-- フィルター設定 -->
+    <div class="filter-box">
+      <div class="filter-row">
+        <label for="category">ブキ種：</label>
+        <select id="category">
+          <option value="all">すべて</option>
+          <option value="shooter">シューター</option>
+          <option value="roller">ローラー</option>
+          <option value="charger">チャージャー</option>
+          <option value="slosher">スロッシャー</option>
+          <option value="splatling">スピナー</option>
+          <option value="dualies">マニューバー</option>
+          <option value="brella">シェルター</option>
+          <option value="blaster">ブラスター</option>
+          <option value="brush">フデ</option>
+          <option value="stringer">ストリンガー</option>
+          <option value="splatana">ワイパー</option>
+        </select>
+      </div>
+      <div class="filter-row">
+        <label class="checkbox-label">
+          <input type="checkbox" id="exclude-replica" checked>
+          レプリカ系を除外する
+        </label>
+      </div>
+    </div>
+
+    <!-- 1人用表示エリア -->
+    <div id="single-area" class="roulette-box">
+      <p id="weapon-category" class="sub-text">---</p>
+      <div id="weapon-name" class="main-text">スタートを押してね！</div>
+    </div>
+
+    <!-- 4人チーム用表示エリア -->
+    <div id="team-area" class="team-grid hidden">
+      <div class="player-card" id="player-0">
+        <span class="player-badge">1P</span>
+        <p class="sub-text">---</p>
+        <div class="card-weapon">待機中</div>
+      </div>
+      <div class="player-card" id="player-1">
+        <span class="player-badge">2P</span>
+        <p class="sub-text">---</p>
+        <div class="card-weapon">待機中</div>
+      </div>
+      <div class="player-card" id="player-2">
+        <span class="player-badge">3P</span>
+        <p class="sub-text">---</p>
+        <div class="card-weapon">待機中</div>
+      </div>
+      <div class="player-card" id="player-3">
+        <span class="player-badge">4P</span>
+        <p class="sub-text">---</p>
+        <div class="card-weapon">待機中</div>
+      </div>
+    </div>
+
+    <!-- 操作ボタン -->
+    <button id="spin-btn">スタート！</button>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
