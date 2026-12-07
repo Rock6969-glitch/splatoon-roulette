@@ -202,19 +202,53 @@ const spinBtn = document.getElementById("spin-btn");
 const categorySelect = document.getElementById("category");
 const excludeReplicaCheckbox = document.getElementById("exclude-replica");
 const modeBtns = document.querySelectorAll(".mode-btn");
+const rerollBtns = document.querySelectorAll(".reroll-btn");
 
 const singleArea = document.getElementById("single-area");
 const teamArea = document.getElementById("team-area");
 const weaponNameEl = document.getElementById("weapon-name");
 const weaponCategoryEl = document.getElementById("weapon-category");
 
+const cards = [0, 1, 2, 3].map(i => document.getElementById(`player-${i}`));
+
 let currentMode = "single"; // "single" または "team"
+let currentTeam = [null, null, null, null]; // 1P〜4Pの現在の抽選結果
+let isSpinning = false;
 let timer = null;
+
+// 現在のフィルター条件に合致するブキ一覧を取得
+function getFilteredWeapons() {
+  const selectedCategory = categorySelect.value;
+  const excludeReplica = excludeReplicaCheckbox.checked;
+
+  return weapons.filter(w => {
+    const matchCategory = selectedCategory === "all" || w.category === selectedCategory;
+    const matchReplica = !excludeReplica || !w.isReplica;
+    return matchCategory && matchReplica;
+  });
+}
+
+// 操作ロックの切り替え
+function setBusyState(busy) {
+  isSpinning = busy;
+  spinBtn.disabled = busy;
+  categorySelect.disabled = busy;
+  excludeReplicaCheckbox.disabled = busy;
+  modeBtns.forEach(btn => {
+    btn.disabled = busy;
+  });
+
+  // 引き直しボタンは「抽選中でなく、かつその枠にブキが確定済み」のときだけ有効化
+  rerollBtns.forEach(btn => {
+    const idx = Number(btn.dataset.player);
+    btn.disabled = busy || currentTeam[idx] === null;
+  });
+}
 
 // モード切替処理
 modeBtns.forEach(btn => {
   btn.addEventListener("click", () => {
-    if (spinBtn.disabled) return; // 抽選中は切り替え不可
+    if (isSpinning) return;
 
     modeBtns.forEach(b => b.classList.remove("active"));
     btn.classList.add("active");
@@ -240,31 +274,49 @@ function pickUniqueWeapons(list, count) {
   return copy.slice(0, count);
 }
 
-// ルーレット実行処理
+// 指定プレイヤーカードの描画を更新
+function renderPlayerCard(idx, weapon, isDecided) {
+  const card = cards[idx];
+  const subTextEl = card.querySelector(".sub-text");
+  const weaponEl = card.querySelector(".card-weapon");
+
+  if (!weapon) {
+    subTextEl.textContent = "---";
+    weaponEl.textContent = "待機中";
+    weaponEl.classList.remove("decided");
+    card.classList.remove("card-decided");
+    return;
+  }
+
+  subTextEl.textContent = weapon.categoryName;
+  weaponEl.textContent = weapon.name;
+
+  if (isDecided) {
+    weaponEl.classList.add("decided");
+    card.classList.add("card-decided");
+  } else {
+    weaponEl.classList.remove("decided");
+    card.classList.remove("card-decided");
+  }
+}
+
+// 一括抽選（1人用 / 4人チーム）
 spinBtn.addEventListener("click", () => {
-  const selectedCategory = categorySelect.value;
-  const excludeReplica = excludeReplicaCheckbox.checked;
+  if (isSpinning) return;
 
-  // 条件に合うブキを絞り込み
-  const filteredWeapons = weapons.filter(w => {
-    const matchCategory = selectedCategory === "all" || w.category === selectedCategory;
-    const matchReplica = !excludeReplica || !w.isReplica;
-    return matchCategory && matchReplica;
-  });
-
-  // 必要数（1人なら1つ、4人チームなら4つ）を満たしているかチェック
+  const filteredWeapons = getFilteredWeapons();
   const requiredCount = currentMode === "team" ? 4 : 1;
+
   if (filteredWeapons.length < requiredCount) {
     alert(`条件に合うブキが${filteredWeapons.length}種類しかないため、重複なしで${requiredCount}人分を選べません！条件を緩めてください。`);
     return;
   }
 
-  spinBtn.disabled = true;
+  setBusyState(true);
   let count = 0;
   const maxSpins = 25;
 
   if (currentMode === "single") {
-    // --- 1人用抽選 ---
     weaponNameEl.classList.remove("decided");
 
     timer = setInterval(() => {
@@ -276,36 +328,87 @@ spinBtn.addEventListener("click", () => {
       if (count >= maxSpins) {
         clearInterval(timer);
         weaponNameEl.classList.add("decided");
-        spinBtn.disabled = false;
+        setBusyState(false);
       }
     }, 50);
 
   } else {
-    // --- 4人チーム一括抽選 ---
-    const cards = [0, 1, 2, 3].map(i => document.getElementById(`player-${i}`));
-    cards.forEach(card => {
-      card.classList.remove("card-decided");
-      card.querySelector(".card-weapon").classList.remove("decided");
-    });
+    currentTeam = [null, null, null, null];
+    cards.forEach((_, idx) => renderPlayerCard(idx, null, false));
+
+    let latestTeam = [];
 
     timer = setInterval(() => {
-      const pickedTeam = pickUniqueWeapons(filteredWeapons, 4);
-
-      pickedTeam.forEach((weapon, idx) => {
-        const card = cards[idx];
-        card.querySelector(".sub-text").textContent = weapon.categoryName;
-        card.querySelector(".card-weapon").textContent = weapon.name;
+      latestTeam = pickUniqueWeapons(filteredWeapons, 4);
+      latestTeam.forEach((weapon, idx) => {
+        renderPlayerCard(idx, weapon, false);
       });
       count++;
 
       if (count >= maxSpins) {
         clearInterval(timer);
-        cards.forEach(card => {
-          card.classList.add("card-decided");
-          card.querySelector(".card-weapon").classList.add("decided");
+        currentTeam = latestTeam;
+        currentTeam.forEach((weapon, idx) => {
+          renderPlayerCard(idx, weapon, true);
         });
-        spinBtn.disabled = false;
+        setBusyState(false);
       }
     }, 50);
   }
+});
+
+// 各プレイヤー（1P〜4P）ごとの個別引き直し処理
+rerollBtns.forEach(btn => {
+  btn.addEventListener("click", () => {
+    if (isSpinning) return;
+
+    const targetIdx = Number(btn.dataset.player);
+    if (!currentTeam[targetIdx]) return;
+
+    const filteredWeapons = getFilteredWeapons();
+
+    // 他の3人が持っているブキ名（＋直前の自分のブキ名もできれば除外）を集める
+    const otherPlayerNames = new Set(
+      currentTeam
+        .map((w, idx) => (idx !== targetIdx && w ? w.name : null))
+        .filter(Boolean)
+    );
+
+    // まずは「他3人と被らない＆今の自分のブキとも違う」候補を優先
+    let candidates = filteredWeapons.filter(
+      w => !otherPlayerNames.has(w.name) && w.name !== currentTeam[targetIdx].name
+    );
+
+    // 条件が厳しく候補が0件になる場合は、「他3人と被らない」だけの候補にフォールバック
+    if (candidates.length === 0) {
+      candidates = filteredWeapons.filter(w => !otherPlayerNames.has(w.name));
+    }
+
+    if (candidates.length === 0) {
+      alert("他のプレイヤーと重複せずに引き直せるブキがありません！条件を緩めてください。");
+      return;
+    }
+
+    setBusyState(true);
+    let count = 0;
+    const maxSpins = 16;
+    let latestPicked = null;
+
+    const card = cards[targetIdx];
+    card.classList.remove("card-decided");
+    card.querySelector(".card-weapon").classList.remove("decided");
+
+    timer = setInterval(() => {
+      [latestPicked] = pickUniqueWeapons(candidates, 1);
+      renderPlayerCard(targetIdx, latestPicked, false);
+      count++;
+
+      if (count >= maxSpins) {
+        clearInterval(timer);
+        currentTeam[targetIdx] = latestPicked;
+        renderPlayerCard(targetIdx, latestPicked, true);
+        setBusyState(false);
+      }
+    }, 50);
+  });
 });
