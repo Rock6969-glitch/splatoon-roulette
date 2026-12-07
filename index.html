@@ -15,10 +15,11 @@
       <h1>ブキルーレット</h1>
     </header>
 
-    <!-- モード切替セグメントコントロール -->
+    <!-- モード切替セグメントコントロール（3モード） -->
     <div class="mode-switch" role="tablist">
       <button type="button" class="mode-btn active" data-mode="single">1人用</button>
-      <button type="button" class="mode-btn" data-mode="team">4人チーム一括</button>
+      <button type="button" class="mode-btn" data-mode="team">4人チーム</button>
+      <button type="button" class="mode-btn" data-mode="split">チーム分け</button>
     </div>
 
     <!-- フィルター設定 -->
@@ -90,9 +91,50 @@
         <button type="button" class="reroll-btn" data-player="3" disabled>引き直し</button>
       </div>
     </section>
+
+    <!-- 参加メンバーチーム分けエリア -->
+    <section id="split-area" class="split-section hidden" aria-live="polite">
+      <div class="member-input-box">
+        <div class="member-input-header">
+          <label for="member-input" class="filter-label">参加メンバー（改行またはスペース区切り）</label>
+          <span id="member-count" class="member-count-badge">0人</span>
+        </div>
+        <textarea
+          id="member-input"
+          rows="4"
+          placeholder="例：&#10;プレイヤー1&#10;プレイヤー2&#10;プレイヤー3&#10;プレイヤー4&#10;プレイヤー5&#10;プレイヤー6&#10;プレイヤー7&#10;プレイヤー8"
+        ></textarea>
+        <label class="checkbox-card compact-check" for="assign-weapons-on-split">
+          <input type="checkbox" id="assign-weapons-on-split" checked>
+          <span class="checkbox-text">チーム分けと同時にブキも抽選する</span>
+        </label>
+      </div>
+
+      <!-- チーム分け結果表示 -->
+      <div id="split-results" class="split-results">
+        <div class="team-column alpha-team">
+          <h2 class="team-title alpha-title">アルファチーム</h2>
+          <div id="alpha-list" class="split-member-list">
+            <p class="empty-hint">メンバーを入力してスタート！</p>
+          </div>
+        </div>
+
+        <div class="team-column bravo-team">
+          <h2 class="team-title bravo-title">ブラボーチーム</h2>
+          <div id="bravo-list" class="split-member-list">
+            <p class="empty-hint">メンバーを入力してスタート！</p>
+          </div>
+        </div>
+
+        <div id="spectator-box" class="team-column spectator-team hidden">
+          <h2 class="team-title spectator-title">観戦・交代枠</h2>
+          <div id="spectator-list" class="split-member-list"></div>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <!-- 画面下部固定の操作バー（親指操作エリア） -->
+  <!-- 画面下部固定の操作バー -->
   <div class="bottom-bar">
     <button id="spin-btn" type="button">スタート！</button>
   </div>

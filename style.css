@@ -35,11 +35,11 @@ body {
   letter-spacing: 1.5px;
 }
 
-/* セグメント風モード切替 */
+/* 3モード切替タブ */
 .mode-switch {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
   background-color: #14141c;
   padding: 5px;
   border-radius: 14px;
@@ -51,7 +51,7 @@ body {
   background-color: transparent;
   color: #a0a0c0;
   border: none;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: bold;
   border-radius: 10px;
   cursor: pointer;
@@ -83,10 +83,9 @@ body {
 }
 
 .filter-label {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: bold;
   color: #d0d0e6;
-  white-space: nowrap;
 }
 
 .select-wrapper {
@@ -141,7 +140,7 @@ select {
 }
 
 .checkbox-text {
-  font-size: 15px;
+  font-size: 14px;
   color: #e6e6f5;
 }
 
@@ -173,7 +172,7 @@ select {
   font-weight: bold;
   line-height: 1.35;
   color: #ffffff;
-  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 /* 4人チーム用リスト */
@@ -185,7 +184,7 @@ select {
 
 .player-card {
   background-color: #14141c;
-  padding: 12px 12px;
+  padding: 12px;
   border-radius: 14px;
   border: 2px dashed #603bff;
   display: flex;
@@ -217,17 +216,15 @@ select {
   font-size: 12px;
 }
 
-/* 1. ブキ名が枠内に収まって自然に折り返されるように修正 */
 .card-weapon {
   font-size: 15px;
   font-weight: bold;
   color: #ffffff;
   line-height: 1.35;
-  overflow-wrap: anywhere; /* 長いブキ名でも枠内で折り返す */
-  word-break: normal;      /* keep-all を解除 */
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
 
-/* 個別引き直しボタン */
 .reroll-btn {
   flex-shrink: 0;
   min-height: 38px;
@@ -254,6 +251,151 @@ select {
   color: #656580;
   border-color: #333346;
   cursor: not-allowed;
+}
+
+/* チーム分けエリア */
+.split-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.member-input-box {
+  background-color: #181822;
+  padding: 12px 14px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.member-input-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.member-count-badge {
+  background-color: #2d2d40;
+  color: #eaff00;
+  font-size: 12px;
+  font-weight: bold;
+  padding: 3px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+textarea#member-input {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 16px; /* iOSの自動ズーム防止 */
+  font-family: inherit;
+  line-height: 1.45;
+  color: #ffffff;
+  background-color: #111118;
+  border: 1px solid #3a3a52;
+  border-radius: 10px;
+  resize: vertical;
+  user-select: text;
+}
+
+textarea#member-input:focus {
+  outline: none;
+  border-color: #eaff00;
+}
+
+.compact-check {
+  background-color: #111118;
+  min-height: 42px;
+  padding: 6px 12px;
+}
+
+.split-results {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.team-column {
+  background-color: #14141c;
+  border-radius: 14px;
+  padding: 12px;
+  border: 2px solid #3a3a52;
+}
+
+.alpha-team {
+  border-color: #eaff00;
+}
+
+.bravo-team {
+  border-color: #603bff;
+}
+
+.spectator-team {
+  border-style: dashed;
+  border-color: #787896;
+}
+
+.team-title {
+  margin: 0 0 10px 0;
+  font-size: 14px;
+  font-weight: bold;
+  padding: 4px 10px;
+  border-radius: 8px;
+  display: inline-block;
+}
+
+.alpha-title {
+  background-color: #eaff00;
+  color: #14141c;
+}
+
+.bravo-title {
+  background-color: #603bff;
+  color: #ffffff;
+}
+
+.spectator-title {
+  background-color: #2d2d40;
+  color: #c8c8de;
+}
+
+.split-member-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.empty-hint {
+  margin: 4px 0;
+  font-size: 13px;
+  color: #7c7c99;
+}
+
+.split-member-card {
+  background-color: #1e1e2b;
+  padding: 9px 12px;
+  border-radius: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.member-name-label {
+  font-size: 15px;
+  font-weight: bold;
+  color: #ffffff;
+  overflow-wrap: anywhere;
+}
+
+.member-weapon-tag {
+  font-size: 13px;
+  font-weight: bold;
+  color: #eaff00;
+  text-align: right;
+  overflow-wrap: anywhere;
 }
 
 /* 決定時の強調 */
@@ -319,19 +461,27 @@ select {
   cursor: not-allowed;
 }
 
-/* 2. PC・タブレットなどの広い画面でも余裕を持って表示する */
-@media (min-width: 600px) {
+@media (min-width: 640px) {
   body {
     align-items: center;
     padding-bottom: 100px;
   }
 
   .container {
-    max-width: 680px; /* 全体の横幅を 540px → 680px に拡大 */
+    max-width: 680px;
   }
 
   .team-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr)); /* minmax(0, 1fr) でグリッドのはみ出しを防止 */
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .split-results {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .spectator-team {
+    grid-column: 1 / -1;
   }
 }

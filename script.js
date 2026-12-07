@@ -206,17 +206,51 @@ const rerollBtns = document.querySelectorAll(".reroll-btn");
 
 const singleArea = document.getElementById("single-area");
 const teamArea = document.getElementById("team-area");
+const splitArea = document.getElementById("split-area");
+
 const weaponNameEl = document.getElementById("weapon-name");
 const weaponCategoryEl = document.getElementById("weapon-category");
-
 const cards = [0, 1, 2, 3].map(i => document.getElementById(`player-${i}`));
 
-let currentMode = "single"; // "single" または "team"
-let currentTeam = [null, null, null, null]; // 1P〜4Pの現在の抽選結果
+// チーム分け用DOM
+const memberInput = document.getElementById("member-input");
+const memberCountBadge = document.getElementById("member-count");
+const assignWeaponsCheckbox = document.getElementById("assign-weapons-on-split");
+const alphaListEl = document.getElementById("alpha-list");
+const bravoListEl = document.getElementById("bravo-list");
+const spectatorBoxEl = document.getElementById("spectator-box");
+const spectatorListEl = document.getElementById("spectator-list");
+
+let currentMode = "single"; // "single" | "team" | "split"
+let currentTeam = [null, null, null, null];
 let isSpinning = false;
 let timer = null;
 
-// 現在のフィルター条件に合致するブキ一覧を取得
+// 前回入力したメンバー名を復元
+const STORAGE_KEY = "splatoon_roulette_members";
+const savedMembers = localStorage.getItem(STORAGE_KEY);
+if (savedMembers) {
+  memberInput.value = savedMembers;
+}
+
+// 入力欄からメンバー配列を取得（改行・全角半角スペース・カンマ区切り対応）
+function parseMembers() {
+  return memberInput.value
+    .split(/[\s,、]+/)
+    .map(name => name.trim())
+    .filter(name => name.length > 0);
+}
+
+function updateMemberCount() {
+  const members = parseMembers();
+  memberCountBadge.textContent = `${members.length}人`;
+  localStorage.setItem(STORAGE_KEY, memberInput.value);
+}
+
+memberInput.addEventListener("input", updateMemberCount);
+updateMemberCount();
+
+// 条件に合致するブキ一覧を取得
 function getFilteredWeapons() {
   const selectedCategory = categorySelect.value;
   const excludeReplica = excludeReplicaCheckbox.checked;
@@ -234,11 +268,13 @@ function setBusyState(busy) {
   spinBtn.disabled = busy;
   categorySelect.disabled = busy;
   excludeReplicaCheckbox.disabled = busy;
+  memberInput.disabled = busy;
+  assignWeaponsCheckbox.disabled = busy;
+
   modeBtns.forEach(btn => {
     btn.disabled = busy;
   });
 
-  // 引き直しボタンは「抽選中でなく、かつその枠にブキが確定済み」のときだけ有効化
   rerollBtns.forEach(btn => {
     const idx = Number(btn.dataset.player);
     btn.disabled = busy || currentTeam[idx] === null;
@@ -254,18 +290,25 @@ modeBtns.forEach(btn => {
     btn.classList.add("active");
     currentMode = btn.dataset.mode;
 
+    singleArea.classList.add("hidden");
+    teamArea.classList.add("hidden");
+    splitArea.classList.add("hidden");
+
     if (currentMode === "single") {
       singleArea.classList.remove("hidden");
-      teamArea.classList.add("hidden");
-    } else {
-      singleArea.classList.add("hidden");
+      spinBtn.textContent = "スタート！";
+    } else if (currentMode === "team") {
       teamArea.classList.remove("hidden");
+      spinBtn.textContent = "4人分を抽選！";
+    } else {
+      splitArea.classList.remove("hidden");
+      spinBtn.textContent = "チーム分けスタート！";
     }
   });
 });
 
-// 配列から重複なしで指定数（count個）をランダム抽出する関数
-function pickUniqueWeapons(list, count) {
+// 配列をシャッフルして先頭count件を重複なしで返す
+function pickUniqueItems(list, count) {
   const copy = [...list];
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -274,7 +317,7 @@ function pickUniqueWeapons(list, count) {
   return copy.slice(0, count);
 }
 
-// 指定プレイヤーカードの描画を更新
+// 4人チームカードの描画更新
 function renderPlayerCard(idx, weapon, isDecided) {
   const card = cards[idx];
   const subTextEl = card.querySelector(".sub-text");
@@ -300,27 +343,92 @@ function renderPlayerCard(idx, weapon, isDecided) {
   }
 }
 
-// 一括抽選（1人用 / 4人チーム）
+// チーム分け結果の描画
+function renderSplitTeam(containerEl, memberObjects) {
+  containerEl.innerHTML = "";
+
+  if (memberObjects.length === 0) {
+    const hint = document.createElement("p");
+    hint.className = "empty-hint";
+    hint.textContent = "メンバーなし";
+    containerEl.appendChild(hint);
+    return;
+  }
+
+  memberObjects.forEach(item => {
+    const row = document.createElement("div");
+    row.className = "split-member-card";
+
+    const nameSpan = document.createElement("span");
+    nameSpan.className = "member-name-label";
+    nameSpan.textContent = item.name;
+    row.appendChild(nameSpan);
+
+    if (item.weapon) {
+      const weaponSpan = document.createElement("span");
+      weaponSpan.className = "member-weapon-tag";
+      weaponSpan.textContent = item.weapon.name;
+      row.appendChild(weaponSpan);
+    }
+
+    containerEl.appendChild(row);
+  });
+}
+
+// メンバーをアルファ・ブラボー・観戦枠へ振り分ける
+function buildSplitResult(members, filteredWeapons, withWeapons) {
+  const shuffledMembers = pickUniqueItems(members, members.length);
+
+  // 最大8人までを試合参加枠（アルファ最大4人・ブラボー最大4人）、9人目以降は観戦枠へ
+  const activeCount = Math.min(shuffledMembers.length, 8);
+  const activeMembers = shuffledMembers.slice(0, activeCount);
+  const spectators = shuffledMembers.slice(8);
+
+  // アルファとブラボーに交互に均等割り当て（例：6人なら3対3、7人なら4対3）
+  const alphaMembers = [];
+  const bravoMembers = [];
+
+  // 参加人数分のブキを重複なしで抽選（9人以上でもactiveCount分だけ確保）
+  const assignedWeapons = withWeapons
+    ? pickUniqueItems(filteredWeapons, activeCount)
+    : [];
+
+  activeMembers.forEach((name, idx) => {
+    const entry = {
+      name,
+      weapon: withWeapons ? assignedWeapons[idx] : null
+    };
+    if (idx % 2 === 0) {
+      alphaMembers.push(entry);
+    } else {
+      bravoMembers.push(entry);
+    }
+  });
+
+  const spectatorEntries = spectators.map(name => ({ name, weapon: null }));
+
+  return { alphaMembers, bravoMembers, spectatorEntries };
+}
+
+// メインボタン押下時の抽選実行
 spinBtn.addEventListener("click", () => {
   if (isSpinning) return;
 
   const filteredWeapons = getFilteredWeapons();
-  const requiredCount = currentMode === "team" ? 4 : 1;
-
-  if (filteredWeapons.length < requiredCount) {
-    alert(`条件に合うブキが${filteredWeapons.length}種類しかないため、重複なしで${requiredCount}人分を選べません！条件を緩めてください。`);
-    return;
-  }
-
-  setBusyState(true);
-  let count = 0;
-  const maxSpins = 25;
 
   if (currentMode === "single") {
+    if (filteredWeapons.length < 1) {
+      alert("条件に合うブキがありません！条件を緩めてください。");
+      return;
+    }
+
+    setBusyState(true);
+    let count = 0;
+    const maxSpins = 25;
     weaponNameEl.classList.remove("decided");
 
     timer = setInterval(() => {
-      const [picked] = pickUniqueWeapons(filteredWeapons, 1);
+      const [picked] = pickUniqueItems(filteredWeapons, 1);
       weaponCategoryEl.textContent = picked.categoryName;
       weaponNameEl.textContent = picked.name;
       count++;
@@ -332,28 +440,70 @@ spinBtn.addEventListener("click", () => {
       }
     }, 50);
 
-  } else {
+  } else if (currentMode === "team") {
+    if (filteredWeapons.length < 4) {
+      alert(`条件に合うブキが${filteredWeapons.length}種類しかないため、重複なしで4人分を選べません！条件を緩めてください。`);
+      return;
+    }
+
+    setBusyState(true);
     currentTeam = [null, null, null, null];
     cards.forEach((_, idx) => renderPlayerCard(idx, null, false));
 
+    let count = 0;
+    const maxSpins = 25;
     let latestTeam = [];
 
     timer = setInterval(() => {
-      latestTeam = pickUniqueWeapons(filteredWeapons, 4);
-      latestTeam.forEach((weapon, idx) => {
-        renderPlayerCard(idx, weapon, false);
-      });
+      latestTeam = pickUniqueItems(filteredWeapons, 4);
+      latestTeam.forEach((weapon, idx) => renderPlayerCard(idx, weapon, false));
       count++;
 
       if (count >= maxSpins) {
         clearInterval(timer);
         currentTeam = latestTeam;
-        currentTeam.forEach((weapon, idx) => {
-          renderPlayerCard(idx, weapon, true);
-        });
+        currentTeam.forEach((weapon, idx) => renderPlayerCard(idx, weapon, true));
         setBusyState(false);
       }
     }, 50);
+
+  } else if (currentMode === "split") {
+    const members = parseMembers();
+    if (members.length < 2) {
+      alert("チーム分けをするには、参加メンバーを2人以上入力してください！");
+      return;
+    }
+
+    const withWeapons = assignWeaponsCheckbox.checked;
+    const activePlayerCount = Math.min(members.length, 8);
+
+    if (withWeapons && filteredWeapons.length < activePlayerCount) {
+      alert(`条件に合うブキが${filteredWeapons.length}種類しかないため、${activePlayerCount}人分のブキを重複なしで選べません！条件を緩めてください。`);
+      return;
+    }
+
+    setBusyState(true);
+    let count = 0;
+    const maxSpins = 22;
+
+    timer = setInterval(() => {
+      const result = buildSplitResult(members, filteredWeapons, withWeapons);
+      renderSplitTeam(alphaListEl, result.alphaMembers);
+      renderSplitTeam(bravoListEl, result.bravoMembers);
+
+      if (result.spectatorEntries.length > 0) {
+        spectatorBoxEl.classList.remove("hidden");
+        renderSplitTeam(spectatorListEl, result.spectatorEntries);
+      } else {
+        spectatorBoxEl.classList.add("hidden");
+      }
+
+      count++;
+      if (count >= maxSpins) {
+        clearInterval(timer);
+        setBusyState(false);
+      }
+    }, 55);
   }
 });
 
@@ -366,20 +516,16 @@ rerollBtns.forEach(btn => {
     if (!currentTeam[targetIdx]) return;
 
     const filteredWeapons = getFilteredWeapons();
-
-    // 他の3人が持っているブキ名（＋直前の自分のブキ名もできれば除外）を集める
     const otherPlayerNames = new Set(
       currentTeam
         .map((w, idx) => (idx !== targetIdx && w ? w.name : null))
         .filter(Boolean)
     );
 
-    // まずは「他3人と被らない＆今の自分のブキとも違う」候補を優先
     let candidates = filteredWeapons.filter(
       w => !otherPlayerNames.has(w.name) && w.name !== currentTeam[targetIdx].name
     );
 
-    // 条件が厳しく候補が0件になる場合は、「他3人と被らない」だけの候補にフォールバック
     if (candidates.length === 0) {
       candidates = filteredWeapons.filter(w => !otherPlayerNames.has(w.name));
     }
@@ -399,7 +545,7 @@ rerollBtns.forEach(btn => {
     card.querySelector(".card-weapon").classList.remove("decided");
 
     timer = setInterval(() => {
-      [latestPicked] = pickUniqueWeapons(candidates, 1);
+      [latestPicked] = pickUniqueItems(candidates, 1);
       renderPlayerCard(targetIdx, latestPicked, false);
       count++;
 
