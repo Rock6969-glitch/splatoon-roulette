@@ -217,12 +217,14 @@ select {
   font-size: 12px;
 }
 
+/* 1. ブキ名が枠内に収まって自然に折り返されるように修正 */
 .card-weapon {
   font-size: 15px;
   font-weight: bold;
   color: #ffffff;
-  line-height: 1.3;
-  word-break: keep-all;
+  line-height: 1.35;
+  overflow-wrap: anywhere; /* 長いブキ名でも枠内で折り返す */
+  word-break: normal;      /* keep-all を解除 */
 }
 
 /* 個別引き直しボタン */
@@ -317,14 +319,19 @@ select {
   cursor: not-allowed;
 }
 
+/* 2. PC・タブレットなどの広い画面でも余裕を持って表示する */
 @media (min-width: 600px) {
   body {
     align-items: center;
     padding-bottom: 100px;
   }
 
+  .container {
+    max-width: 680px; /* 全体の横幅を 540px → 680px に拡大 */
+  }
+
   .team-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr)); /* minmax(0, 1fr) でグリッドのはみ出しを防止 */
   }
 }
